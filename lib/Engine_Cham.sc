@@ -55,7 +55,9 @@ Engine_Cham : CroneEngine {
 			var sig = (low * (1 - up)) + (high * up * 1.6);
 			sig = sig * (1 + (LFNoise2.ar(30) * rough * 0.3));
 			sig = sig * press * 0.08;
-			DetectSilence.kr(Amplitude.kr(sig, 0.05, 0.5) + Trig1.kr(gate, 0.5), 0.0001, 1.0, doneAction: 1);
+			// (Amplitude.ar, then to control rate: Amplitude.kr on an audio
+			// input runs its times 64 times too fast)
+			DetectSilence.kr(A2K.kr(Amplitude.ar(sig, 0.05, 0.5)) + Trig1.kr(gate, 0.5), 0.0001, 1.0, doneAction: 1);
 			Out.ar(\out.kr(0), Pan2.ar(sig, \pan.kr(-0.3)));
 		}).add;
 
@@ -83,7 +85,7 @@ Engine_Cham : CroneEngine {
 			var rasp = BPF.ar(PinkNoise.ar(1), [1350, 2700, 4300], [0.9, 1.0, 1.0], [0.15, 1, 1.1]).sum
 				* LFPulse.ar(f, 0, 0.35).lag(0.0004) * \rasp.kr(0.55);
 			var sig = (tone * 0.3 + rasp) * env * amp;
-			DetectSilence.kr(Amplitude.kr(sig, 0.02, 0.3) + Trig1.kr(gate, 0.3), 0.0001, 0.6, doneAction: 1);
+			DetectSilence.kr(A2K.kr(Amplitude.ar(sig, 0.02, 0.3)) + Trig1.kr(gate, 0.3), 0.0001, 0.6, doneAction: 1);
 			Out.ar(\out.kr(0), Pan2.ar(sig, \pan.kr(-0.6)));
 		}).add;
 
@@ -116,7 +118,7 @@ Engine_Cham : CroneEngine {
 			var wash = HPF.ar(WhiteNoise.ar(1), 2400) * Decay2.ar(t, 0.002, 0.12 + (open * 1.4)) * amp * 0.8;
 			var clash = BPF.ar(WhiteNoise.ar(1), 4500, 1.2) * Decay2.ar(t, 0.0005, 0.03) * amp * 0.9;
 			var sig = tones + wash + clash;
-			DetectSilence.kr(Amplitude.kr(sig, 0.01, 0.3) + Trig1.kr(trig, 0.2), 0.00003, 0.5, doneAction: 1);
+			DetectSilence.kr(A2K.kr(Amplitude.ar(sig, 0.01, 0.3)) + Trig1.kr(trig, 0.2), 0.00003, 0.5, doneAction: 1);
 			Out.ar(\out.kr(0), Pan2.ar(sig, \pan.kr(-0.85)));
 		}).add;
 
@@ -137,7 +139,7 @@ Engine_Cham : CroneEngine {
 			var fund = (Formlet.ar(exc, f, 0.8, 20) + Formlet.ar(exc, f + 5, 0.8, 20)) * 0.0022;
 			var sig = fund + Mix(Ringz.ar(exc, (ratios * f).min(15000), decs, amps))
 				+ Mix(Ringz.ar(exc, (ratios * f + beats).min(15000), decs, amps * 0.8 * beats.sign));
-			DetectSilence.kr(Amplitude.kr(sig, 0.01, 0.3) + Trig1.kr(trig + shake, 0.2), 0.00003, 0.5, doneAction: 1);
+			DetectSilence.kr(A2K.kr(Amplitude.ar(sig, 0.01, 0.3)) + Trig1.kr(trig + shake, 0.2), 0.00003, 0.5, doneAction: 1);
 			Out.ar(\out.kr(0), Pan2.ar(sig, \pan.kr(-0.95)));
 		}).add;
 
@@ -172,7 +174,7 @@ Engine_Cham : CroneEngine {
 				* LFPulse.ar(f, 0, 0.5).lag(0.001) * \breath.kr(0.6);
 			var c = BPF.ar(WhiteNoise.ar(1), 3200, 0.8) * Decay2.ar(T2A.ar(cons), 0.002, 0.035) * 0.5;
 			var sig = ((tone * 0.35) + breath) * env * amp + (c * amp);
-			DetectSilence.kr(Amplitude.kr(sig, 0.02, 0.3) + Trig1.kr(gate + cons, 0.3), 0.0001, 0.6, doneAction: 1);
+			DetectSilence.kr(A2K.kr(Amplitude.ar(sig, 0.02, 0.3)) + Trig1.kr(gate + cons, 0.3), 0.0001, 0.6, doneAction: 1);
 			Out.ar(\out.kr(0), Pan2.ar(sig, \pan.kr(-0.4)));
 		}).add;
 
