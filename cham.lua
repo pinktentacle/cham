@@ -19,6 +19,16 @@ engine.name = "Cham"
 
 local L = include("lib/layout")
 local R = include("lib/rite")
+local Splash = include("lib/splash")
+local splash_t0 = nil      -- the opening plays until splash_t0 + Splash.DUR, or a key
+
+local function splashing()
+  return splash_t0 ~= nil and util.time() < splash_t0 + Splash.DUR
+end
+local function skip_splash()
+  if splashing() then splash_t0 = nil; return true end
+  return false
+end
 
 local g = grid.connect()
 local m_in, m_out
@@ -785,6 +795,11 @@ local function draw_notation(now)
 end
 
 function redraw()
+  if splashing() then
+    Splash.draw(util.time() - splash_t0)
+    screen.update()
+    return
+  end
   screen.clear()
   screen.aa(0)
   screen.font_face(1)
@@ -821,6 +836,11 @@ end
 local function grid_redraw()
   if not g or not g.device then return end
   g:all(0)
+  if splashing() then
+    Splash.grid(g, util.time() - splash_t0)
+    g:refresh()
+    return
+  end
   for i = 1, #SECTIONS do g:led(i, 1, (i == cur) and 12 or ((i == want_sec) and 7 or 3)) end
   g:led(5, 1, want_roll and 15 or 6)
   g:led(7, 1, (horn_on[1] > 0 or horn_on[2] > 0) and 15 or 6)
@@ -841,6 +861,7 @@ local function grid_redraw()
 end
 
 local function grid_key(x, y, z)
+  if z == 1 and skip_splash() then return end
   if z == 0 then return end
   local t = util.time() + 0.01
   local a = x / 16 * 1.2
@@ -887,6 +908,7 @@ end
 -- controls
 
 function enc(n, d)
+  if skip_splash() then return end
   if k1 and n == 1 then
     page = util.clamp(page + d, 1, #PAGES)
     return
@@ -901,6 +923,7 @@ function enc(n, d)
 end
 
 function key(n, z)
+  if z == 1 and n > 1 and skip_splash() then return end
   if n == 1 then
     k1 = z == 1
     return
@@ -966,6 +989,7 @@ local function add_params()
 end
 
 function init()
+  splash_t0 = util.time()
   add_params()
   if util.file_exists(data_path()) then params:read(data_path()) end
   params:set("section", 1, true)
@@ -986,12 +1010,13 @@ function init()
   clock.run(conductor)
   clock.run(function()
     while true do
-      clock.sleep(1 / 15)
+      -- smooth for the splash, then at the usual pace
+      clock.sleep(splashing() and (1 / 30) or (1 / 15))
       redraw()
       grid_redraw()
     end
   end)
-  say("K3: the rite begins", 3)
+  say("K3: the rite begins", Splash.DUR + 3)
 end
 
 function cleanup()
