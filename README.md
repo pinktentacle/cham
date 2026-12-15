@@ -104,7 +104,12 @@ music to listen to, not a liturgy.
 calls the horns (7), turns the voices (9) and the gyaling (11) through
 auto, on and off, chooses who leads (14), begins or ends (16). Rows 3 to 6
 are pads to strike yourself: the drum, the rolmo, the silnyen, the bell
-(further right, harder). The bottom row shows the pulse.
+(further right, harder). The bottom row shows the pulse. On a grid of 64:
+the roll, the horns and begin or end are 5, 6 and 8, then on the second row
+the voices (1), the gyaling (3) and who leads (8); the pads are the same
+rows, the pulse the last two. On a grid of 256 each pad has three rows: the
+drum from a soft to a hard beater, the cymbals from ringing to damped, the
+bell struck on the first, shaken on the two others.
 
 **MIDI**: a drum kit plays the instruments: the bass drum the great drum,
 crash and snare the rolmo, the hi-hat the silnyen, the ride or the open

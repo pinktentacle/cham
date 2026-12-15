@@ -31,6 +31,11 @@ local function skip_splash()
 end
 
 local g = grid.connect()
+-- the grid's keys across and down: 8 x 8, 16 x 8 or 16 x 16
+local function grid_size()
+  local c, r = g.cols or 0, g.rows or 0
+  return c > 0 and math.min(c, 16) or 16, r > 0 and math.min(r, 16) or 8
+end
 local m_in, m_out
 
 -- ------------------------------------------------------------------------
@@ -829,33 +834,57 @@ function redraw()
 end
 
 -- ------------------------------------------------------------------------
--- the grid: the parts, the roll, the horns, the voices and the gyaling on
--- the top row; pads to strike the drum, the rolmo, the silnyen and the
--- bell (further right, harder); the pulse along the bottom
+-- the grid: the parts, the roll, the horns, the voices and the gyaling,
+-- who leads, begin or end on top; pads to strike the drum, the rolmo, the
+-- silnyen and the bell (further right, harder); the pulse along the bottom
+
+-- by the number of keys: where each one is, the pads' first row and how
+-- many rows each has, the rows of the pulse
+local LAYOUT = {
+  [64] = { roll = { 5, 1 }, horns = { 6, 1 }, go = { 8, 1 },
+    voices = { 1, 2 }, gyaling = { 3, 2 }, leads = { 8, 2 }, pads = 3, h = 1, pulse = { 7, 8 } },
+  [128] = { roll = { 5, 1 }, horns = { 7, 1 }, voices = { 9, 1 }, gyaling = { 11, 1 },
+    leads = { 14, 1 }, go = { 16, 1 }, pads = 3, h = 1, pulse = { 8 } },
+  [256] = { roll = { 5, 1 }, horns = { 7, 1 }, voices = { 9, 1 }, gyaling = { 11, 1 },
+    leads = { 14, 1 }, go = { 16, 1 }, pads = 3, h = 3, pulse = { 16 } },
+}
+local PADS = { "drum", "rolmo", "silnyen", "bell" }
+
+local function grid_layout()
+  local cols, rows = grid_size()
+  return LAYOUT[cols < 16 and 64 or (rows > 8 and 256 or 128)]
+end
 
 local function grid_redraw()
   if not g or not g.device then return end
   g:all(0)
+  local cols, rows = grid_size()
   if splashing() then
-    Splash.grid(g, util.time() - splash_t0)
+    Splash.grid(g, util.time() - splash_t0, cols, rows)
     g:refresh()
     return
   end
+  local L = grid_layout()
+  local function led(k, l) g:led(L[k][1], L[k][2], l) end
   for i = 1, #SECTIONS do g:led(i, 1, (i == cur) and 12 or ((i == want_sec) and 7 or 3)) end
-  g:led(5, 1, want_roll and 15 or 6)
-  g:led(7, 1, (horn_on[1] > 0 or horn_on[2] > 0) and 15 or 6)
-  g:led(9, 1, ({ 6, 12, 2 })[params:get("voices")])
-  g:led(11, 1, ({ 6, 12, 2 })[params:get("gyaling")])
-  g:led(14, 1, (params:get("leads") == 1) and 10 or 3)
-  g:led(16, 1, (mode ~= "rest") and 12 or 5)
+  led("roll", want_roll and 15 or 6)
+  led("horns", (horn_on[1] > 0 or horn_on[2] > 0) and 15 or 6)
+  led("voices", ({ 6, 12, 2 })[params:get("voices")])
+  led("gyaling", ({ 6, 12, 2 })[params:get("gyaling")])
+  led("leads", (params:get("leads") == 1) and 10 or 3)
+  led("go", (mode ~= "rest") and 12 or 5)
   local now = util.time()
-  for row, kind in pairs({ [3] = "drum", [4] = "rolmo", [5] = "silnyen", [6] = "bell" }) do
+  for i, kind in ipairs(PADS) do
     local hit = last[kind] and now - last[kind].t < 0.12
-    for x = 1, 16 do g:led(x, row, hit and 6 or (x % 4 == 1 and 2 or 1)) end
+    for r = 0, L.h - 1 do
+      for x = 1, cols do
+        g:led(x, L.pads + (i - 1) * L.h + r, hit and 6 or ((x % 4 == 1 and r == 0) and 2 or 1))
+      end
+    end
   end
   if mode == "play" then
-    local p = math.floor((now * tempo / 60) % 16) + 1
-    g:led(p, 8, 8)
+    local p = math.floor((now * tempo / 60) % 16)
+    g:led(p % cols + 1, L.pulse[p // cols + 1], 8)
   end
   g:refresh()
 end
@@ -863,21 +892,27 @@ end
 local function grid_key(x, y, z)
   if z == 1 and skip_splash() then return end
   if z == 0 then return end
+  local cols = grid_size()
+  local L = grid_layout()
   local t = util.time() + 0.01
-  local a = x / 16 * 1.2
-  if y == 1 then
-    if x <= #SECTIONS then set_section(x)
-    elseif x == 5 then roll_now()
-    elseif x == 7 then horns_now()
-    elseif x == 9 then params:set("voices", params:get("voices") % 3 + 1)
-    elseif x == 11 then params:set("gyaling", params:get("gyaling") % 3 + 1)
-    elseif x == 14 then params:set("leads", params:get("leads") % 2 + 1)
-    elseif x == 16 then if mode == "rest" then begin(false) else finish() end
-    end
-  elseif y == 3 then drum(t, a, x / 16)
-  elseif y == 4 then cym(t, 1, a, 1)
-  elseif y == 5 then cym(t, 2, a, 0.2)
-  elseif y == 6 then bell(t, a, x > 12 and 1 or 0)
+  local a = x / cols * 1.2
+  local function at(k) return x == L[k][1] and y == L[k][2] end
+  if y == 1 and x <= #SECTIONS then set_section(x)
+  elseif at("roll") then roll_now()
+  elseif at("horns") then horns_now()
+  elseif at("voices") then params:set("voices", params:get("voices") % 3 + 1)
+  elseif at("gyaling") then params:set("gyaling", params:get("gyaling") % 3 + 1)
+  elseif at("leads") then params:set("leads", params:get("leads") % 2 + 1)
+  elseif at("go") then if mode == "rest" then begin(false) else finish() end
+  elseif y >= L.pads and y < L.pads + #PADS * L.h then
+    local i = (y - L.pads) // L.h + 1
+    -- three rows a pad: soft to hard felt, ringing to damped, struck to
+    -- shaken
+    local r = L.h > 1 and (y - L.pads) % L.h + 1 or nil
+    if i == 1 then drum(t, a, r and ({ 0.15, 0.5, 0.95 })[r] or x / cols)
+    elseif i == 2 then cym(t, 1, a, r and ({ 1, 0.5, 0.1 })[r] or 1)
+    elseif i == 3 then cym(t, 2, a, r and ({ 0.8, 0.2, 0.05 })[r] or 0.2)
+    else bell(t, a, (r and r > 1 or not r and x > cols * 3 / 4) and 1 or 0) end
   end
   grid_dirty = true
 end

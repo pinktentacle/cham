@@ -188,11 +188,13 @@ end
 
 -- the grid: a ripple from the middle at each stroke of the roll, a wide
 -- one for the great stroke, then the horns' drone low along the bottom
-function S.grid(g, t)
+function S.grid(g, t, cols, rows)
   layout()
   local fade = util.clamp(S.DUR - t, 0, 1)
-  for x = 1, 16 do
-    for y = 1, 8 do
+  for kx = 1, cols do
+    for ky = 1, rows do
+      -- on sixteen by eight, whatever the grid's size
+      local x, y = (kx - 0.5) * 16 / cols + 0.5, (ky - 0.5) * 8 / rows + 0.5
       local l = 0
       local d = math.sqrt((x - 8.5) ^ 2 + ((y - 4.5) * 1.5) ^ 2)
       for _, s in ipairs(strokes) do
@@ -203,10 +205,10 @@ function S.grid(g, t)
           l = math.max(l, (1 - math.min(1, math.abs(d - r))) * (1 - a / life) * (s.great and 9 or 6) * s.a)
         end
       end
-      if y >= 7 and t > HORN0 then
+      if y > 6.5 and t > HORN0 then
         l = math.max(l, (2 + math.sin(x * 0.6 - t * 6)) * util.clamp((t - HORN0) / 0.4, 0, 1))
       end
-      g:led(x, y, lv(l * fade))
+      g:led(kx, ky, lv(l * fade))
     end
   end
 end
