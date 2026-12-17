@@ -1,5 +1,7 @@
 # cham
 
+![the opening](screenshots/opening.png)
+
 The ritual music of a Tibetan monastery, in its courtyard on a feast day.
 Press K3: the umdze, the master of the rite, sounds his cymbals in a roll
 that quickens like a bouncing ball, and the rite begins. The dungchen, the
@@ -9,10 +11,6 @@ the great drum and the cymbals; black hat dancers whirl in the court to
 the drum, the gyaling above them; the horns call again; a last roll, three
 strokes, and silence. You lead it as the umdze does: roll to move on, call
 the horns, choose the next part, set the pace and the strength.
-
-![the call: the horns sounding across the court](screenshots/court.png)
-![the dance](screenshots/dance.png)
-![the notation: what has sounded and what is coming](screenshots/notation.png)
 
 ## Install
 
@@ -34,12 +32,20 @@ the horns, choose the next part, set the pace and the strength.
 | K1 + K3 | the end (a last roll, three strokes); when silent, begin with the prayer |
 | K1 + E1 | page: the courtyard, the notation |
 
+**The courtyard page** is the first: the monastery's front, the long horns lying across the court from the left, and the two black hat dancers on the paving. Here the horns are sounding the call.
+
+![the call: the horns sounding across the court](screenshots/court.png)
+
 **The notation page** shows the rite going by: what has sounded to the
 left of the line, what is coming to the right. The horns as bars (raised
 for their upper note), the gyaling's melody, the voices' syllables (falling
 at the end of a verse, thick where the chord sounds), the cymbals (rings
 when they are left open, ticks when damped), the drum (a dot as big as the
-stroke).
+stroke). The name of the part and the pace are at the top.
+
+Here it is during the prayer: the drum strikes on every pulse, the voices are the dashes, and the cymbals the dots and the ring.
+
+![the notation: what has sounded and what is coming](screenshots/notation.png)
 
 ## How it plays
 
@@ -63,6 +69,10 @@ and the great stroke on which the next part begins.
   cymbals in a pattern, the gyaling's phrases over them; the dancers step,
   hop on the fourth, spin at the end of the cycle, raise their arms at the
   great stroke and bow at the end
+
+During the dance the dancers move to the drum on the courtyard page: they step, hop, spin and raise their arms.
+
+![the dance](screenshots/dance.png)
 
 **The sound.** The dungchen, the great drum and the cymbals were set
 against a recording of monks at their rite. The horns are built harmonic
